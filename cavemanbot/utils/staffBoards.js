@@ -6,7 +6,6 @@ const schematicCfg = require('../schematicConfig');
 const { isStaff } = require('./permissions');
 const config = require('../config');
 
-// "Oct 18, 2026, 3:45 PM" in the bot's configured timezone.
 function updatedText() {
   let when;
   try {
@@ -33,29 +32,35 @@ function rankLines(entries, format) {
   });
 }
 
-// One row with a button for every board. The board you're currently looking
-// at has its button greyed out (disabled) so it can't be pressed.
+const PAGES = [
+  { key: 'points', id: 'staff_lb_points', label: 'Staff Points' },
+  { key: 'schematics', id: 'staff_lb_schematics', label: 'Schematic Posts' },
+  { key: 'giveaways', id: 'staff_lb_giveaways', label: 'Giveaways' },
+];
+
 function navRow(active) {
+  const index = Math.max(0, PAGES.findIndex((p) => p.key === active));
+  const prev = PAGES[(index - 1 + PAGES.length) % PAGES.length];
+  const next = PAGES[(index + 1) % PAGES.length];
+  const current = PAGES[index];
+
   return new ActionRowBuilder().addComponents(
     new ButtonBuilder()
-      .setCustomId('staff_lb_points')
-      .setLabel('Staff Points')
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(active === 'points'),
+      .setCustomId(prev.id)
+      .setEmoji('◀️')
+      .setStyle(ButtonStyle.Primary),
     new ButtonBuilder()
-      .setCustomId('staff_lb_schematics')
-      .setLabel('Schematic Posts')
+      .setCustomId('staff_lb_current')
+      .setLabel(`${current.label} (${index + 1}/${PAGES.length})`)
       .setStyle(ButtonStyle.Secondary)
-      .setDisabled(active === 'schematics'),
+      .setDisabled(true),
     new ButtonBuilder()
-      .setCustomId('staff_lb_giveaways')
-      .setLabel('Giveaways')
-      .setStyle(ButtonStyle.Secondary)
-      .setDisabled(active === 'giveaways')
+      .setCustomId(next.id)
+      .setEmoji('▶️')
+      .setStyle(ButtonStyle.Primary)
   );
 }
 
-// The normal staff points board.
 function buildPointsBoard() {
   const list = Object.entries(points.getAll())
     .map(([userId, pts]) => ({ userId, pts }))
@@ -75,16 +80,12 @@ function buildPointsBoard() {
   return { embeds: [embed], components: [navRow('points')] };
 }
 
-// Points for someone's posts: their own rate from pointsPerPostOverrides if
-// they have one, otherwise pointsPerPost. Rounded so 3 x 0.35 shows as 1.05.
 function pointsFor(userId, posts) {
   const custom = (schematicCfg.pointsPerPostOverrides || {})[String(userId)];
   const rate = typeof custom === 'number' ? custom : schematicCfg.pointsPerPost;
   return Math.round(posts * rate * 100) / 100;
 }
 
-// Weekly schematic posts: every post is worth schematicCfg.pointsPerPost,
-// except for people with their own rate in pointsPerPostOverrides.
 function buildSchematicBoard() {
   const perPost = schematicCfg.pointsPerPost;
   const list = Object.entries(schematics.getWeekly())
@@ -107,7 +108,6 @@ function buildSchematicBoard() {
   return { embeds: [embed], components: [navRow('schematics')] };
 }
 
-// Weekly giveaways hosted per staff member (counted when /gcreate is used).
 function buildGiveawayBoard() {
   const list = Object.entries(giveawayStats.getWeekly())
     .map(([userId, count]) => ({ userId, count }))
@@ -129,7 +129,6 @@ function buildGiveawayBoard() {
   return { embeds: [embed], components: [navRow('giveaways')] };
 }
 
-// Handles all three board buttons (staff only).
 async function handleStaffBoardButton(interaction) {
   if (!isStaff(interaction.member)) {
     return interaction.reply({ content: 'You do not have permission to use this.', ephemeral: true });
