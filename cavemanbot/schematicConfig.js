@@ -47,14 +47,13 @@ module.exports = {
   // Leaderboard: points each schematic post is worth for the person who
   // forwarded it. Set alsoAddToStaffPoints to true to ALSO add them to the
   // normal staff points (ticket points) board.
-  pointsPerPost: 2,
+  pointsPerPost: 1,
   alsoAddToStaffPoints: false,
 
   // Different rate for specific people: Discord user id -> points per schematic
   // post. Anyone not listed here uses pointsPerPost above. (Applies to the
   // Schematic Posts leaderboard.)
   pointsPerPostOverrides: {
-    '1306454516094205984': 0.35,
   },
 
   // Every `adEvery` posts in a destination channel the bot sends the build
